@@ -1,3 +1,51 @@
+<?php
+// memulai session atau melanjutkan session yang sudah ada
+session_start();
+
+// menyertakan code dari file koneksi
+include "koneksi.php";
+
+// check jika sudah ada user yang login arahkan ke halaman admin
+if (isset($_SESSION['username'])) {
+    header("location: admin.php");
+    exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $userInput = trim($_POST['user'] ?? '');
+    $passInput = $_POST['pass'] ?? '';
+
+    if ($userInput === "") {
+        echo "Username tidak boleh kosong!";
+        exit;
+    }
+
+    if ($passInput === "") {
+        echo "Password tidak boleh kosong!";
+        exit;
+    }
+
+    $username = $userInput;
+    $password = md5($passInput);
+
+    $stmt = $conn->prepare("SELECT * FROM user WHERE username = ? AND password = ?");
+    $stmt->bind_param("ss", $username, $password);
+    $stmt->execute();
+
+    $hasil = $stmt->get_result();
+    $row = $hasil->fetch_assoc();
+
+    // check apakah ada baris hasil data user yang cocok
+    if (!empty($row)) {
+        $_SESSION['username'] = $row['username'];
+        header("location: admin.php");
+        exit;
+    } else {
+        header("location: login.php");
+        exit;
+    }
+}
+?>
 <!doctype html>
 <html lang="en">
   <head>
@@ -55,54 +103,6 @@
         </div>
     </div>
 
-<?php
-    $username = "admin";
-    $password = "123456";
-    //check apakah ada request dengan method POST yang dilakukan
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-
-    // ambil nilai input 
-    $userInput = $_POST['user'];
-    $passInput = $_POST['pass'];
-
-    // Cek username kosong
-    if ($userInput == "") {
-        echo "Username tidak boleh kosong!";
-        exit; // hentikan proses
-    }
-
-		// Cek password kosong
-    if ($passInput == "") {
-        echo "Password tidak boleh kosong!";
-        exit; // hentikan proses
-    }
-
-		//jika lolos semua validasi 
-    //tampilkan isi dari variable array POST menggunakan perulangan
-    foreach($_POST as $key => $val){
-        echo $key . " : " . $val . "<br>";
-    }
-
-    //jika lolos semua validasi 
-    //check apakah username dan password yang di POST sama dengan data dummy
-    if ($userInput == $username AND $passInput == $password) {
-        echo "Username dan Password Benar";
-    } else {
-        echo "Username dan Password Salah";
-    }
-}
-    if ($_SERVER["REQUEST_METHOD"] == "POST") {
-
-        foreach($_POST as $key => $val){
-            echo $key . " : " . $val ."<br>";
-        }  
-        if($_POST['user'] == $username AND $_POST['pass'] == $password){
-            echo "Username dan Password Benar";
-        }else{
-            echo "Username dan Password Salah";
-        }
-    };
-?>
     <script>
         document.getElementById("login-form").addEventListener("submit", function(event) {
         const user = document.getElementById("user").value.trim();
